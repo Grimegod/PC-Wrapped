@@ -2,7 +2,7 @@
 
 All notable changes to PC Wrapped. The project follows [Semantic Versioning](https://semver.org/).
 
-## [1.4.0] — unreleased
+## [1.4.0] — 2026-12-20
 
 ### Added
 
