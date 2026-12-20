@@ -655,12 +655,15 @@ function clearCardPreview(): void {
   byId("share-message").textContent = "";
 }
 
-window.pcWrapped.onState(render);
 window.pcWrapped.onI18n(applyI18n);
-// Language first, so the first paint is already in the reader's language.
+// Language first, so the first paint is already in the reader's language. State pushed by the app before
+// that would show the names of the texts instead of the texts.
 void window.pcWrapped
   .getI18n()
   .then(applyI18n)
   .catch(() => undefined)
-  .then(() => window.pcWrapped.getState())
+  .then(() => {
+    window.pcWrapped.onState(render);
+    return window.pcWrapped.getState();
+  })
   .then(render);

@@ -88,8 +88,14 @@ export function measureCardText(ctx: SKRSContext2D, text: string, size: number, 
 
 /** Draw text with a colour-emoji fallback and return the drawn width. */
 export function drawCardText(ctx: SKRSContext2D, text: string, x: number, y: number, size: number, weight = 500): number {
+  // Arabic and Hebrew read from the right, so "130 h 56 min" must not come out with its parts swapped.
+  const rtl = /[\u0590-\u08ff]/.test(text);
+  ctx.direction = rtl ? "rtl" : "ltr";
+  ctx.textAlign = "left";
+  const runs = splitEmojiRuns(text);
+  if (rtl) runs.reverse();
   let cursor = x;
-  for (const run of splitEmojiRuns(text)) {
+  for (const run of runs) {
     ctx.font = cardFont(run.emoji, size, weight);
     ctx.fillText(run.text, cursor, y);
     cursor += ctx.measureText(run.text).width;
@@ -265,12 +271,14 @@ export function renderCard(
     if (stats.completedInterruptions)
       rows.push([tr.t("return.title"), tr.t("cardImage.average", { duration: formatDuration(stats.averageReturnMs) })]);
     const y0 = 830;
-    const step = rows.length > 4 ? 132 : 148;
+    const step = rows.length > 5 ? 114 : rows.length > 4 ? 132 : 148;
     rows.forEach(([label, value], index) => metric(ctx, left, y0 + index * step, innerWidth, label, value, index));
-    const cast = topAppRows(day, hiddenAppIds, 5, tr);
+    const castTop = y0 + rows.length * step + (rows.length > 5 ? 16 : 6);
+    const castRoom = size.height - 150 - castTop - 30;
+    // As many apps as fit without touching: a name and its bar need 46 px.
+    const cast = topAppRows(day, hiddenAppIds, Math.min(5, Math.floor(castRoom / 46)), tr);
     if (cast.length) {
-      const castTop = y0 + rows.length * step + 6;
-      const slot = Math.min(74, Math.floor((size.height - 150 - castTop - 30) / cast.length));
+      const slot = Math.min(74, Math.floor(castRoom / cast.length));
       ctx.fillStyle = ink;
       drawCardText(ctx, tr.t("apps.eyebrow"), left, castTop, 24, 700);
       cast.forEach((app, index) =>

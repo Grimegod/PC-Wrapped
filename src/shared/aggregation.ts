@@ -6,7 +6,7 @@ import {
   RETURN_STABILITY_MS,
   RETENTION_DAYS
 } from "./constants";
-import { dayKeysEndingAt, localDateKey, nextLocalMidnight } from "./dates";
+import { dayKeysEndingAt, localDateKey, nextLocalMidnight, yearKeysToDate } from "./dates";
 import type { AppDayAggregate, DayAggregate, History, RecapStats, Snapshot } from "./model";
 
 export function emptyDay(): DayAggregate {
@@ -161,8 +161,9 @@ export class ActivityAggregator {
   }
 }
 
+/** Keeps the last 365 days. On the 366th day of a leap year it keeps 1 January too, so the year stays whole. */
 export function pruneHistory(history: History, now: number, retentionDays = RETENTION_DAYS): History {
-  const allowed = new Set(dayKeysEndingAt(now, retentionDays));
+  const allowed = new Set([...dayKeysEndingAt(now, retentionDays), ...(retentionDays === RETENTION_DAYS ? yearKeysToDate(now) : [])]);
   return Object.fromEntries(Object.entries(history).filter(([key]) => allowed.has(key)));
 }
 

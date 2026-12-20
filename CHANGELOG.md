@@ -20,7 +20,11 @@ All notable changes to PC Wrapped. The project follows [Semantic Versioning](htt
 - While tracking, the app lists were redrawn every few seconds and the keyboard lost its place.
 - Confirmation messages above the app list never went away; they now clear after 12 seconds.
 - Choosing another card shape kept the old preview, so the wrong card could be shared.
+- Just after opening, buttons could show the internal name of their text for a moment.
+- On 31 December of a leap year, 1 January was already deleted and missing from the year's recap.
 - No text in the window is smaller than 11 px any more, and the top bar wraps in languages with long labels.
+- On story cards with a comparison line, the app names at the bottom overlapped their bars.
+- Arabic and Hebrew cards showed durations with their parts in the wrong order.
 - Screen readers skip the decorative icons and know which panel the period tabs control.
 
 ## [1.3.0] — 2026-11-16

@@ -1,14 +1,20 @@
 // Serves audit/store/listing-<version> (and the Store package from release/) on http://127.0.0.1:8738 so the Partner Center page in the
 // browser can fetch the Store screenshots with JavaScript and attach them to the
-// upload fields. Read-only, PNG and JSON only, bound to this computer (127.0.0.1), and it stops by
+// upload fields. Read-only, the types listed below only, bound to this computer (127.0.0.1), and it stops by
 // itself after two hours. Close the window to stop it sooner.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const root = path.resolve(__dirname, "..", "..", "audit", "store", "listing-1.3.0");
+const root = path.resolve(__dirname, "..", "..", "audit", "store", `listing-${require("../../package.json").version}`);
 const releaseDir = path.resolve(__dirname, "..", "..", "release");
-const types = { ".png": "image/png", ".json": "application/json; charset=utf-8", ".msixupload": "application/octet-stream" };
+const videoDir = path.resolve(__dirname, "..", "..", "promo-video");
+const types = {
+  ".mp4": "video/mp4",
+  ".png": "image/png",
+  ".json": "application/json; charset=utf-8",
+  ".msixupload": "application/octet-stream"
+};
 const ALLOWED_ORIGIN = "https://partner.microsoft.com";
 
 const server = http.createServer((request, response) => {
@@ -25,8 +31,10 @@ const server = http.createServer((request, response) => {
   }
   const relative = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname).replace(/^\/+/, "");
   // /package/<name>.msixupload serves the Store package from release/; everything else comes from the listing folder.
-  const base = relative.startsWith("package/") ? releaseDir : root;
-  const file = path.resolve(base, relative.replace(/^package\//, ""));
+  // /video/<name>.mp4 serves the trailer from promo-video/.
+  const folder = /^(package|video)\//.exec(relative)?.[1];
+  const base = folder === "package" ? releaseDir : folder === "video" ? videoDir : root;
+  const file = path.resolve(base, relative.replace(/^(package|video)\//, ""));
   const type = types[path.extname(file).toLowerCase()];
   if (request.method !== "GET" || !type || !file.startsWith(base + path.sep) || !fs.existsSync(file)) {
     response.writeHead(404).end();
