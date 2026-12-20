@@ -9,6 +9,7 @@ import {
   nativeTheme,
   powerMonitor,
   screen,
+  shell,
   Tray,
   Menu
 } from "electron";
@@ -24,14 +25,16 @@ import { localDateKey } from "../shared/dates";
 import type { AppState, DayAggregate, I18nPayload, ShareOutcome, ShareTarget, ToggleSetting } from "../shared/model";
 import { languageInfo, pickLocale, type Translator } from "../shared/i18n";
 import { periodKeys, previousPeriodKeys } from "../shared/periods";
+import { cleanProject, cleanRate, isWorkRange, workReport, type WorkReport } from "../shared/work";
 import { renderCard, isCardFormat, localizeArchetype } from "./card";
 import { availableLocales, englishTranslator, loadMessages, translatorFor } from "./locales";
 import { historyToCsv } from "./csv";
 import { isTrustedSenderUrl } from "./ipc-guard";
 import { isIdleSample, parseTrackerLine, sanitizeTrackerLabel } from "./tracker-line";
+import { reportHtml } from "./report";
 import { isShareableSavedCard, SavedCardLedger, shareCaption, shareCard } from "./share";
 import { applyStartAtLogin, electronStartupDependencies, launchedHidden, readStartAtLogin } from "./startup";
-import { isThemeChoice, LocalStore } from "./store";
+import { cleanCurrency, isThemeChoice, LocalStore } from "./store";
 
 let mainWindow: BrowserWindow | undefined;
 let tray: Tray | undefined;
@@ -53,6 +56,8 @@ const appDataRoot = process.env.LOCALAPPDATA
 const store = new LocalStore(appDataRoot);
 /** Every card this process has written, so sharing can only hand out a file the app produced. */
 const savedCards = new SavedCardLedger();
+/** Files the user saved in this run; only these can be shown in their folder. */
+const savedFiles = new Set<string>();
 if (!app.isPackaged) console.info(`[main] Local data root: ${appDataRoot}`);
 
 if (isWindows) {
@@ -148,6 +153,10 @@ function rememberTrackingIntent(on: boolean): void {
   }
 }
 
+function currentWork(): WorkReport {
+  return workReport(store.history, store.settings.work, Date.now());
+}
+
 function currentState(): AppState {
   const aggregates: Record<RecapPeriod, DayAggregate> = {
     day: aggregateForPeriod("day"),
@@ -171,6 +180,7 @@ function currentState(): AppState {
     locale: tr.locale,
     excludedApps: { ...store.settings.excludedApps },
     hiddenApps: { ...store.settings.hiddenApps },
+    work: { ...store.settings.work, projects: { ...store.settings.work.projects }, report: currentWork() },
     today: aggregates.day,
     week: aggregates.week,
     month: aggregates.month,
@@ -498,6 +508,47 @@ handle("settings:hidden-app", (event, executableId: unknown, label: unknown, hid
   broadcastState();
   return currentState();
 });
+handle("work:project", (event, executableId: unknown, project: unknown) => {
+  const id = normalizeExecutableId(executableId);
+  if (!id || typeof project !== "string") throw new Error("Invalid project setting.");
+  const name = cleanProject(project);
+  if (name) setPreference(store.settings.work.projects, id, name);
+  else delete store.settings.work.projects[id];
+  store.saveSettings();
+  broadcastState();
+  return currentState();
+});
+handle("work:options", (event, options: unknown) => {
+  if (!options || typeof options !== "object") throw new Error("Invalid report setting.");
+  const { range, rate, currency } = options as Record<string, unknown>;
+  const work = store.settings.work;
+  if (range !== undefined) {
+    if (!isWorkRange(range)) throw new Error("Invalid report period.");
+    work.range = range;
+  }
+  if (rate !== undefined) work.rate = cleanRate(rate);
+  if (currency !== undefined) work.currency = cleanCurrency(currency);
+  store.saveSettings();
+  broadcastState();
+  return currentState();
+});
+handle("work:save", async () => {
+  const report = currentWork();
+  if (!report.minutes) return null;
+  const html = reportHtml(report, store.settings.work, tr);
+  const result = await dialog.showSaveDialog(mainWindow!, {
+    title: tr.t("work.save"),
+    defaultPath: `pc-wrapped-${report.from}-${report.to}.pdf`,
+    filters: [{ name: "PDF", extensions: ["pdf"] }]
+  });
+  if (result.canceled || !result.filePath) return null;
+  writeUserFile(result.filePath, await printPdf(html), "error.reportSave");
+  return result.filePath;
+});
+handle("file:show", (event, filePath: unknown) => {
+  if (typeof filePath !== "string" || !savedFiles.has(filePath)) throw new Error("Unknown file.");
+  shell.showItemInFolder(filePath);
+});
 handle("history:remove-app", async (event, executableId: unknown) => {
   const id = normalizeExecutableId(executableId);
   if (!id || !Object.hasOwn(store.settings.excludedApps, id)) throw new Error(tr.t("error.excludeFirst"));
@@ -685,10 +736,26 @@ function isToggleSetting(value: unknown): value is ToggleSetting {
   return value === "resumeTracking" || value === "countFullscreen";
 }
 
+/** Print a local page without scripts to PDF, in a window that is never shown. */
+async function printPdf(html: string): Promise<Buffer> {
+  const page = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false, contextIsolation: true } });
+  try {
+    await page.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    return await page.webContents.printToPDF({ pageSize: "A4", printBackground: true });
+  } finally {
+    page.destroy();
+  }
+}
+
 /** Write a file the user chose in a save dialog, with a message they can act on if it fails. */
-function writeUserFile(filePath: string, contents: string | Buffer, messageKey: "error.cardSave" | "error.csvSave"): void {
+function writeUserFile(
+  filePath: string,
+  contents: string | Buffer,
+  messageKey: "error.cardSave" | "error.csvSave" | "error.reportSave"
+): void {
   try {
     fs.writeFileSync(filePath, contents, typeof contents === "string" ? "utf8" : undefined);
+    savedFiles.add(filePath);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     const reason =

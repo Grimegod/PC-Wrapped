@@ -26,6 +26,10 @@ const bridge: AppBridge = {
   exportCard: (format: CardFormat, period: RecapPeriod) => ipcRenderer.invoke("card:save", format, period) as Promise<string | null>,
   shareCard: (target: ShareTarget, format: CardFormat, period: RecapPeriod, savedPath: string | null) =>
     ipcRenderer.invoke("card:share", target, format, period, savedPath) as Promise<ShareOutcome>,
+  setWorkProject: (executableId, project) => ipcRenderer.invoke("work:project", executableId, project) as Promise<AppState>,
+  setWorkOptions: (options) => ipcRenderer.invoke("work:options", options) as Promise<AppState>,
+  saveWorkReport: () => ipcRenderer.invoke("work:save") as Promise<string | null>,
+  showSavedFile: (filePath) => ipcRenderer.invoke("file:show", filePath) as Promise<void>,
   onState: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, state: AppState) => callback(state);
     ipcRenderer.on("state:changed", listener);

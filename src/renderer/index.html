@@ -29,9 +29,17 @@
           </div>
         </div>
         <div class="tracking-status">
-          <label class="language-picker" data-i18n-title="settings.languageNote" title="Chosen from your Windows language the first time. Change it here at any time."
+          <label
+            class="language-picker"
+            data-i18n-title="settings.languageNote"
+            title="Chosen from your Windows language the first time. Change it here at any time."
             ><span class="language-globe" aria-hidden="true">🌐</span
-            ><select id="language-select" class="theme-select" aria-label="Language" data-i18n-aria-label="settings.language"></select></label
+            ><select
+              id="language-select"
+              class="theme-select"
+              aria-label="Language"
+              data-i18n-aria-label="settings.language"
+            ></select></label
           ><span id="status-dot"></span><span id="status-text">Tracking is paused</span
           ><button id="create-card-button" class="secondary-button" data-i18n="button.createCard">Create my card</button
           ><button id="settings-button" class="quiet-button" data-i18n="button.settings">Settings</button
@@ -48,114 +56,196 @@
             <p class="hero-subtitle" data-i18n="hero.subtitle">A private recap of the apps that had the floor.</p>
           </div>
           <div class="period-switch" role="tablist" aria-label="Recap period" data-i18n-aria-label="period.aria">
-            <button class="period-button active" data-period="day" role="tab" aria-selected="true" data-i18n="period.day">Today</button
-            ><button class="period-button" data-period="week" role="tab" aria-selected="false" tabindex="-1" data-i18n="period.week">Last 7 days</button
-            ><button class="period-button" data-period="month" role="tab" aria-selected="false" tabindex="-1" data-i18n="period.month">This month</button
-            ><button class="period-button" data-period="year" role="tab" aria-selected="false" tabindex="-1" data-i18n="period.year">This year</button>
+            <button
+              class="period-button active"
+              id="tab-day"
+              aria-controls="recap"
+              data-period="day"
+              role="tab"
+              aria-selected="true"
+              data-i18n="period.day"
+            >
+              Today</button
+            ><button
+              class="period-button"
+              id="tab-week"
+              aria-controls="recap"
+              data-period="week"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-i18n="period.week"
+            >
+              Last 7 days</button
+            ><button
+              class="period-button"
+              id="tab-month"
+              aria-controls="recap"
+              data-period="month"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-i18n="period.month"
+            >
+              This month</button
+            ><button
+              class="period-button"
+              id="tab-year"
+              aria-controls="recap"
+              data-period="year"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-i18n="period.year"
+            >
+              This year
+            </button>
           </div>
         </section>
 
-        <section class="metrics-grid" aria-label="Activity summary" data-i18n-aria-label="metrics.aria">
-          <article class="metric-card metric-purple">
-            <span class="metric-icon">◷</span>
-            <p class="metric-label" data-i18n="metric.appTime">App time</p>
-            <strong id="active-time">0m</strong><small data-i18n="metric.appTimeNote">while your screen was active</small>
-          </article>
-          <article class="metric-card metric-peach">
-            <span class="metric-icon">〰</span>
-            <p class="metric-label" data-i18n="metric.longest">Longest single-app stretch</p>
-            <strong id="longest-streak">0m</strong><small data-i18n="metric.longestNote">one app, no idle breaks</small>
-          </article>
-          <article class="metric-card metric-blue">
-            <span class="metric-icon">⇄</span>
-            <p class="metric-label" data-i18n="metric.changes">App changes</p>
-            <strong id="app-changes">0</strong><small data-i18n="metric.changesNote">the desktop's plot twists</small>
-          </article>
-        </section>
-
-        <section class="content-grid">
-          <article class="panel apps-panel">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow" data-i18n="apps.eyebrow">THE CAST</p>
-                <h2 data-i18n="apps.title">Apps on stage</h2>
-              </div>
-              <span id="app-count" class="count-pill">0 apps</span>
-            </div>
-            <div id="apps-list" class="apps-list">
-              <div class="empty-state">
-                <span>☁️</span>
-                <p>No app time yet.</p>
-                <small>Start tracking when you're ready. Tracking is off until you choose.</small>
-              </div>
-            </div>
-            <div class="interruption-note">
-              <span>↩</span>
-              <p>
-                <strong data-i18n="return.title">Return after a long app visit</strong><br /><span id="interruption-copy"
-                  >Time from an app visit of at least 10 minutes until you return and stay for 30 seconds. Idle time is excluded.</span
-                >
-              </p>
-            </div>
-          </article>
-
-          <div class="side-column">
-            <article class="panel character-panel">
-              <p class="eyebrow" data-i18n="character.eyebrow">YOUR DESKTOP CHARACTER</p>
-              <div id="archetype-emoji" class="character-emoji" hidden></div>
-              <h2 id="archetype-name">Your character appears after some tracking.</h2>
-              <p id="archetype-line" class="character-line" hidden></p>
-              <div class="character-divider"></div>
-              <p class="conversion-label" data-i18n="conversion.label">A very scientific comparison</p>
-              <p id="conversion" class="conversion">🎬 A feature film is still loading.</p>
-              <p id="return-summary" class="return-summary">No confirmed long-visit returns yet.</p>
+        <div id="recap" role="tabpanel" aria-labelledby="tab-day">
+          <section class="metrics-grid" aria-label="Activity summary" data-i18n-aria-label="metrics.aria">
+            <article class="metric-card metric-purple">
+              <span class="metric-icon" aria-hidden="true">◷</span>
+              <p class="metric-label" data-i18n="metric.appTime">App time</p>
+              <strong id="active-time">0m</strong><small data-i18n="metric.appTimeNote">while your screen was active</small>
             </article>
-            <section id="card-section" class="panel export-panel" tabindex="-1">
+            <article class="metric-card metric-peach">
+              <span class="metric-icon" aria-hidden="true">〰</span>
+              <p class="metric-label" data-i18n="metric.longest">Longest single-app stretch</p>
+              <strong id="longest-streak">0m</strong><small data-i18n="metric.longestNote">one app, no idle breaks</small>
+            </article>
+            <article class="metric-card metric-blue">
+              <span class="metric-icon" aria-hidden="true">⇄</span>
+              <p class="metric-label" data-i18n="metric.changes">App changes</p>
+              <strong id="app-changes">0</strong><small data-i18n="metric.changesNote">the desktop's plot twists</small>
+            </article>
+          </section>
+
+          <section class="content-grid">
+            <article class="panel apps-panel">
               <div class="panel-heading">
                 <div>
-                  <p class="eyebrow" data-i18n="card.eyebrow">READY FOR YOUR STORY</p>
-                  <h2 data-i18n="card.title">Make a recap card</h2>
-                  <p class="panel-subtitle" data-i18n="card.subtitle">A local PNG, sized for sharing. Preview before saving.</p>
+                  <p class="eyebrow" data-i18n="apps.eyebrow">THE CAST</p>
+                  <h2 data-i18n="apps.title">Apps on stage</h2>
                 </div>
-                <span class="local-badge" data-i18n="card.badge">LOCAL PNG</span>
+                <span id="app-count" class="count-pill">0 apps</span>
               </div>
-              <div class="export-controls">
-                <label
-                  ><span data-i18n="card.shape">Card shape</span><select id="card-format">
-                    <option value="story" data-i18n="card.story">Story · 1080 × 1920</option>
-                    <option value="square" data-i18n="card.square">Square · 1080 × 1080</option>
-                  </select></label
-                ><button id="preview-button" class="secondary-button" data-i18n="card.preview">Preview card</button
-                ><button id="save-button" class="primary-button" data-i18n="card.save">Save PNG</button>
-              </div>
-              <p id="card-empty-message" class="card-empty-message" data-i18n="card.empty" hidden>Track for a while to create a card</p>
-              <p id="card-error" class="card-empty-message" role="alert" hidden></p>
-              <div id="preview-wrap" class="preview-wrap" hidden>
-                <img id="card-preview" alt="Preview of your PC Wrapped recap card" data-i18n-alt="card.previewAlt" />
-                <div>
-                  <p id="export-message" aria-live="polite"></p>
-                  <p id="share-hint" class="share-hint" data-i18n="share.hint">
-                    Sharing opens the site in your browser or copies the card. PC Wrapped never uploads your card; you attach the saved PNG yourself.
-                  </p>
+              <div id="apps-list" class="apps-list">
+                <div class="empty-state">
+                  <span aria-hidden="true">☁️</span>
+                  <p>No app time yet.</p>
+                  <small>Start tracking when you're ready. Tracking is off until you choose.</small>
                 </div>
               </div>
-              <div id="share-row" class="share-row" hidden>
-                <p class="share-label" data-i18n="share.label">Share the saved PNG</p>
-                <div class="share-buttons">
-                  <button class="share-button" type="button" data-share="whatsapp" data-i18n-title="share.tipPage">WhatsApp</button>
-                  <button class="share-button" type="button" data-share="telegram" data-i18n-title="share.tipPage">Telegram</button>
-                  <button class="share-button" type="button" data-share="instagram" data-i18n-title="share.tipClipboard">Instagram</button>
-                  <button class="share-button" type="button" data-share="facebook" data-i18n-title="share.tipClipboard">Facebook</button>
-                  <button class="share-button" type="button" data-share="messenger" data-i18n-title="share.tipClipboard">Messenger</button>
-                  <button class="share-button" type="button" data-share="linkedin" data-i18n-title="share.tipPage">LinkedIn</button>
-                  <button class="share-button" type="button" data-share="tiktok" data-i18n-title="share.tipClipboard">TikTok</button>
-                  <button class="share-button" type="button" data-share="snapchat" data-i18n-title="share.tipClipboard">Snapchat</button>
-                  <button class="share-button" type="button" data-share="x" data-i18n-title="share.tipPage">X</button>
-                </div>
-                <p id="share-message" class="share-message" role="status" aria-live="polite"></p>
+              <div class="interruption-note">
+                <span aria-hidden="true">↩</span>
+                <p>
+                  <strong data-i18n="return.title">Return after a long app visit</strong><br /><span id="interruption-copy"
+                    >Time from an app visit of at least 10 minutes until you return and stay for 30 seconds. Idle time is excluded.</span
+                  >
+                </p>
               </div>
-            </section>
+            </article>
+
+            <div class="side-column">
+              <article class="panel character-panel">
+                <p class="eyebrow" data-i18n="character.eyebrow">YOUR DESKTOP CHARACTER</p>
+                <div id="archetype-emoji" class="character-emoji" hidden></div>
+                <h2 id="archetype-name">Your character appears after some tracking.</h2>
+                <p id="archetype-line" class="character-line" hidden></p>
+                <div class="character-divider"></div>
+                <p class="conversion-label" data-i18n="conversion.label">A very scientific comparison</p>
+                <p id="conversion" class="conversion">🎬 A feature film is still loading.</p>
+                <p id="return-summary" class="return-summary">No confirmed long-visit returns yet.</p>
+              </article>
+              <section id="card-section" class="panel export-panel" tabindex="-1">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow" data-i18n="card.eyebrow">READY FOR YOUR STORY</p>
+                    <h2 data-i18n="card.title">Make a recap card</h2>
+                    <p class="panel-subtitle" data-i18n="card.subtitle">A local PNG, sized for sharing. Preview before saving.</p>
+                  </div>
+                  <span class="local-badge" data-i18n="card.badge">LOCAL PNG</span>
+                </div>
+                <div class="export-controls">
+                  <label
+                    ><span data-i18n="card.shape">Card shape</span
+                    ><select id="card-format">
+                      <option value="story" data-i18n="card.story">Story · 1080 × 1920</option>
+                      <option value="square" data-i18n="card.square">Square · 1080 × 1080</option>
+                    </select></label
+                  ><button id="preview-button" class="secondary-button" data-i18n="card.preview">Preview card</button
+                  ><button id="save-button" class="primary-button" data-i18n="card.save">Save PNG</button>
+                </div>
+                <p id="card-empty-message" class="card-empty-message" data-i18n="card.empty" hidden>Track for a while to create a card</p>
+                <p id="card-error" class="card-empty-message" role="alert" hidden></p>
+                <div id="preview-wrap" class="preview-wrap" hidden>
+                  <img id="card-preview" alt="Preview of your PC Wrapped recap card" data-i18n-alt="card.previewAlt" />
+                  <div>
+                    <p id="export-message" aria-live="polite"></p>
+                    <button id="card-folder" class="mini-button" type="button" data-i18n="button.showFolder" hidden>Show in folder</button>
+                    <p id="share-hint" class="share-hint" data-i18n="share.hint">
+                      Sharing opens the site in your browser or copies the card. PC Wrapped never uploads your card; you attach the saved
+                      PNG yourself.
+                    </p>
+                  </div>
+                </div>
+                <div id="share-row" class="share-row" hidden>
+                  <p class="share-label" data-i18n="share.label">Share the saved PNG</p>
+                  <div class="share-buttons">
+                    <button class="share-button" type="button" data-share="whatsapp" data-i18n-title="share.tipPage">WhatsApp</button>
+                    <button class="share-button" type="button" data-share="telegram" data-i18n-title="share.tipPage">Telegram</button>
+                    <button class="share-button" type="button" data-share="instagram" data-i18n-title="share.tipClipboard">
+                      Instagram
+                    </button>
+                    <button class="share-button" type="button" data-share="facebook" data-i18n-title="share.tipClipboard">Facebook</button>
+                    <button class="share-button" type="button" data-share="messenger" data-i18n-title="share.tipClipboard">
+                      Messenger
+                    </button>
+                    <button class="share-button" type="button" data-share="linkedin" data-i18n-title="share.tipPage">LinkedIn</button>
+                    <button class="share-button" type="button" data-share="tiktok" data-i18n-title="share.tipClipboard">TikTok</button>
+                    <button class="share-button" type="button" data-share="snapchat" data-i18n-title="share.tipClipboard">Snapchat</button>
+                    <button class="share-button" type="button" data-share="x" data-i18n-title="share.tipPage">X</button>
+                  </div>
+                  <p id="share-message" class="share-message" role="status" aria-live="polite"></p>
+                </div>
+              </section>
+            </div>
+          </section>
+        </div>
+
+        <section id="work-section" class="panel work-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow" data-i18n="work.eyebrow">TIME THAT PAYS</p>
+              <h2 data-i18n="work.title">Hours per client</h2>
+              <p class="panel-subtitle" data-i18n="work.note">Type a client or project next to an app.</p>
+            </div>
           </div>
+          <div class="work-controls">
+            <select id="work-range" class="theme-select" aria-label="Recap period" data-i18n-aria-label="period.aria">
+              <option value="month" data-i18n="period.month">This month</option>
+              <option value="lastMonth" data-i18n="work.lastMonth">Last month</option>
+              <option value="week" data-i18n="period.week">Last 7 days</option></select
+            ><label
+              ><span data-i18n="work.rate">Hourly rate (optional)</span
+              ><input id="work-rate" type="text" inputmode="decimal" maxlength="9" /></label
+            ><label
+              ><span data-i18n="work.currency">Currency</span
+              ><input id="work-currency" list="work-currencies" placeholder="EUR, USD…" type="text" maxlength="8" /></label
+            ><button id="work-save" class="primary-button" data-i18n="work.save">Save report as PDF</button>
+          </div>
+          <p class="work-saved">
+            <span id="work-message" role="status" aria-live="polite"></span>
+            <button id="work-folder" class="mini-button" type="button" data-i18n="button.showFolder" hidden>Show in folder</button>
+          </p>
+          <div class="work-body">
+            <div id="work-totals" class="work-totals"></div>
+            <div id="work-apps" class="work-apps"></div>
+          </div>
+          <datalist id="work-projects"></datalist>
+          <datalist id="work-currencies"></datalist>
         </section>
 
         <section id="settings-section" class="panel settings-panel" tabindex="-1">
@@ -164,13 +254,17 @@
             <h2 data-i18n="settings.title">Settings &amp; privacy</h2>
           </div>
           <label class="toggle-row"
-            ><span><strong data-i18n="settings.startup">Open with Windows</strong><small data-i18n="settings.startupNote">Opens the app only; tracking still waits for your choice.</small></span
+            ><span
+              ><strong data-i18n="settings.startup">Open with Windows</strong
+              ><small data-i18n="settings.startupNote">Opens the app only; tracking still waits for your choice.</small></span
             ><input id="startup-toggle" type="checkbox" /><span class="toggle-ui"></span
           ></label>
           <label class="toggle-row"
             ><span
               ><strong data-i18n="settings.resume">Resume tracking when PC Wrapped opens</strong
-              ><small data-i18n="settings.resumeNote">Off by default. If tracking was on when the app closed, it starts again on the next launch.</small></span
+              ><small data-i18n="settings.resumeNote"
+                >Off by default. If tracking was on when the app closed, it starts again on the next launch.</small
+              ></span
             ><input id="resume-toggle" type="checkbox" /><span class="toggle-ui"></span
           ></label>
           <label class="toggle-row"
@@ -184,7 +278,10 @@
           ></label>
           <div class="privacy-row">
             <div>
-              <strong data-i18n="settings.appearance">Appearance</strong><small data-i18n="settings.appearanceNote">Dark blue is gentler on the eyes in the evening. Follow Windows switches with your system theme.</small>
+              <strong data-i18n="settings.appearance">Appearance</strong
+              ><small data-i18n="settings.appearanceNote"
+                >Dark blue is gentler on the eyes in the evening. Follow Windows switches with your system theme.</small
+              >
             </div>
             <select id="theme-select" class="theme-select" aria-label="Appearance" data-i18n-aria-label="settings.appearance">
               <option value="light" data-i18n="theme.light">Light turquoise</option>
@@ -195,13 +292,16 @@
           <div class="privacy-row">
             <div>
               <strong data-i18n="settings.stored">Stored on this PC</strong
-              ><small data-i18n="settings.storedNote">Daily totals only · 365-day retention · no window titles, screenshots or keyboard monitoring.</small>
+              ><small data-i18n="settings.storedNote"
+                >Daily totals only · 365-day retention · no window titles, screenshots or keyboard monitoring.</small
+              >
             </div>
             <button id="delete-button" class="danger-button" data-i18n="settings.delete">Delete all history</button>
           </div>
           <div class="privacy-row">
             <div>
-              <strong data-i18n="settings.export">Take your data with you</strong><small data-i18n="settings.exportNote">One row per app per day, as a CSV you can open in a spreadsheet.</small>
+              <strong data-i18n="settings.export">Take your data with you</strong
+              ><small data-i18n="settings.exportNote">One row per app per day, as a CSV you can open in a spreadsheet.</small>
             </div>
             <button id="export-csv-button" class="secondary-button" data-i18n="settings.exportButton">Export CSV</button>
           </div>

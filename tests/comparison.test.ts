@@ -12,6 +12,7 @@ const stats = (totalActiveMs: number): RecapStats => ({
   longestStreakMs: 0,
   topAppShare: 0,
   topAppLabel: "None",
+  thirdAppShare: 0,
   uniqueApps: 0,
   completedInterruptions: 0,
   averageReturnMs: 0

@@ -233,7 +233,9 @@ export function recapStats(day: DayAggregate): RecapStats {
   const apps = Object.values(day.apps);
   const summedMs = apps.reduce((sum, app) => sum + app.activeMs, 0);
   const totalActiveMs = Math.min(summedMs, MAX_DAY_ACTIVE_MS * Math.max(1, day.spanDays ?? 1));
-  const top = [...apps].sort((a, b) => b.activeMs - a.activeMs)[0];
+  const ranked = [...apps].sort((a, b) => b.activeMs - a.activeMs);
+  const top = ranked[0];
+  const third = ranked[2];
   const completedInterruptions = apps.reduce((sum, app) => sum + app.interruptionsCompleted, 0);
   const returnTimeTotalMs = apps.reduce((sum, app) => sum + app.returnTimeTotalMs, 0);
   return {
@@ -242,6 +244,7 @@ export function recapStats(day: DayAggregate): RecapStats {
     longestStreakMs: apps.reduce((max, app) => Math.max(max, app.longestStreakMs), 0),
     topAppShare: summedMs > 0 && top ? Math.min(1, top.activeMs / summedMs) : 0,
     topAppLabel: top?.label ?? "No app yet",
+    thirdAppShare: summedMs > 0 && third ? Math.min(1, third.activeMs / summedMs) : 0,
     uniqueApps: apps.filter((app) => app.activeMs > 0).length,
     completedInterruptions,
     averageReturnMs: completedInterruptions ? returnTimeTotalMs / completedInterruptions : 0

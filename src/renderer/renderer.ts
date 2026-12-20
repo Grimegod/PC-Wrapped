@@ -2,6 +2,7 @@ import type { AppBridge, AppState, DayAggregate, I18nPayload, RecapStats, ShareT
 import type { RecapPeriod } from "../shared/constants.js";
 import { conversionText } from "../shared/conversions.js";
 import { createTranslator, type Translator } from "../shared/i18n.js";
+import type { WorkRange } from "../shared/work.js";
 import { pngDataUrlToBlob } from "./card-preview.js";
 
 declare global {
@@ -114,6 +115,7 @@ function render(state: AppState): void {
   if (!hasCardData) clearCardPreview();
   renderApps(day);
   renderPreferenceLists(state);
+  renderWork(state);
 }
 
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
@@ -126,69 +128,106 @@ systemDark.addEventListener("change", () => {
   if (latestState) applyTheme(latestState.theme);
 });
 
+/**
+ * The state arrives every few seconds while tracking. A list whose rows did not change is updated in
+ * place, and one that did is rebuilt with the focus put back, so the keyboard never loses its place.
+ */
+const drawn = new WeakMap<HTMLElement, string>();
+function rebuild(host: HTMLElement, rows: unknown, build: () => void): void {
+  const signature = JSON.stringify([tr.locale, rows]);
+  if (drawn.get(host) === signature) return;
+  const active = document.activeElement;
+  const focused = active instanceof HTMLElement && host.contains(active) ? active.dataset.focusKey : undefined;
+  host.replaceChildren();
+  build();
+  drawn.set(host, signature);
+  if (focused)
+    Array.from(host.querySelectorAll<HTMLElement>("[data-focus-key]"))
+      .find((item) => item.dataset.focusKey === focused)
+      ?.focus();
+}
+
 function renderApps(day: DayAggregate): void {
   const host = byId<HTMLDivElement>("apps-list");
   const apps = Object.entries(day.apps)
     .filter(([, value]) => value.activeMs > 0)
-    .sort((a, b) => b[1].activeMs - a[1].activeMs);
-  host.replaceChildren();
+    .sort((a, b) => b[1].activeMs - a[1].activeMs)
+    .slice(0, 7);
   if (!apps.length) {
-    const empty = document.createElement("div");
-    empty.className = "empty-state";
-    const icon = document.createElement("span");
-    icon.textContent = "☁️";
-    const title = document.createElement("p");
-    title.textContent = t("apps.emptyTitle");
-    const note = document.createElement("small");
-    note.textContent = t("apps.emptyNote");
-    empty.append(icon, title, note);
-    host.append(empty);
+    rebuild(host, "empty", () => host.append(noApps()));
     return;
   }
+  const rows = apps.map(([id, app]) => ({
+    id,
+    label: app.label,
+    excluded: Object.hasOwn(latestState?.excludedApps ?? {}, id),
+    hidden: Object.hasOwn(latestState?.hiddenApps ?? {}, id)
+  }));
+  rebuild(host, rows, () => host.append(...rows.map((row) => appRow(row.id, row.label, row.excluded, row.hidden))));
   const max = apps[0][1].activeMs;
-  for (const [executableId, app] of apps.slice(0, 7)) {
-    const row = document.createElement("div");
-    row.className = "app-row";
-    const name = document.createElement("div");
-    name.className = "app-name";
-    name.textContent = app.label;
-    const bar = document.createElement("div");
-    bar.className = "app-bar";
-    const fill = document.createElement("progress");
-    fill.max = 100;
-    fill.value = Math.max(3, (app.activeMs / max) * 100);
-    fill.setAttribute("aria-label", t("apps.barAria", { app: app.label }));
-    bar.append(fill);
-    const time = document.createElement("div");
-    time.className = "app-time";
-    time.textContent = duration(app.activeMs);
-    const actions = document.createElement("div");
-    actions.className = "app-actions";
-    actions.append(
-      makeActionButton(t(Object.hasOwn(latestState?.excludedApps ?? {}, executableId) ? "apps.include" : "apps.exclude"), async () => {
-        const excluded = !Object.hasOwn(latestState?.excludedApps ?? {}, executableId);
-        const next = await window.pcWrapped.setExcludedApp(executableId, app.label, excluded);
-        latestState = next;
-        render(next);
-        showNotice(t(excluded ? "notice.excluded" : "notice.included", { app: app.label }));
-      }),
-      makeActionButton(t(Object.hasOwn(latestState?.hiddenApps ?? {}, executableId) ? "apps.show" : "apps.hide"), async () => {
-        const hidden = !Object.hasOwn(latestState?.hiddenApps ?? {}, executableId);
-        const next = await window.pcWrapped.setHiddenOnCard(executableId, app.label, hidden);
-        latestState = next;
-        render(next);
-        showNotice(t(hidden ? "notice.hidden" : "notice.shown", { app: app.label }));
-      })
-    );
-    row.append(name, bar, time, actions);
-    host.append(row);
-  }
+  apps.forEach(([, app], index) => {
+    const row = host.children[index];
+    row.querySelector("progress")!.value = Math.max(3, (app.activeMs / max) * 100);
+    row.querySelector(".app-time")!.textContent = duration(app.activeMs);
+  });
+}
+
+function noApps(): HTMLDivElement {
+  const empty = document.createElement("div");
+  empty.className = "empty-state";
+  const icon = document.createElement("span");
+  icon.textContent = "☁️";
+  icon.setAttribute("aria-hidden", "true");
+  const title = document.createElement("p");
+  title.textContent = t("apps.emptyTitle");
+  const note = document.createElement("small");
+  note.textContent = t("apps.emptyNote");
+  empty.append(icon, title, note);
+  return empty;
+}
+
+function appRow(executableId: string, label: string, excluded: boolean, hidden: boolean): HTMLDivElement {
+  const row = document.createElement("div");
+  row.className = "app-row";
+  const name = document.createElement("div");
+  name.className = "app-name";
+  name.textContent = label;
+  const bar = document.createElement("div");
+  bar.className = "app-bar";
+  const fill = document.createElement("progress");
+  fill.max = 100;
+  fill.setAttribute("aria-label", t("apps.barAria", { app: label }));
+  bar.append(fill);
+  const time = document.createElement("div");
+  time.className = "app-time";
+  const actions = document.createElement("div");
+  actions.className = "app-actions";
+  const exclude = makeActionButton(t(excluded ? "apps.include" : "apps.exclude"), async () => {
+    render(await window.pcWrapped.setExcludedApp(executableId, label, !excluded));
+    showNotice(t(excluded ? "notice.included" : "notice.excluded", { app: label }));
+  });
+  exclude.dataset.focusKey = `${executableId}:exclude`;
+  const hide = makeActionButton(t(hidden ? "apps.show" : "apps.hide"), async () => {
+    render(await window.pcWrapped.setHiddenOnCard(executableId, label, !hidden));
+    showNotice(t(hidden ? "notice.shown" : "notice.hidden", { app: label }));
+  });
+  hide.dataset.focusKey = `${executableId}:hide`;
+  actions.append(exclude, hide);
+  row.append(name, bar, time, actions);
+  return row;
 }
 
 function renderPreferenceLists(state: AppState): void {
   const excludedHost = byId<HTMLDivElement>("excluded-apps-list");
-  excludedHost.replaceChildren();
   const excludedEntries = Object.entries(state.excludedApps);
+  rebuild(excludedHost, excludedEntries, () => drawExcluded(excludedHost, excludedEntries));
+  // Hidden app settings are managed independently from tracking exclusions.
+  const hiddenHost = byId<HTMLDivElement>("hidden-apps-list");
+  const hiddenEntries = Object.entries(state.hiddenApps);
+  rebuild(hiddenHost, hiddenEntries, () => drawHidden(hiddenHost, hiddenEntries));
+}
+
+function drawExcluded(excludedHost: HTMLElement, excludedEntries: [string, string][]): void {
   if (!excludedEntries.length) excludedHost.append(makeEmptyPreference(t("prefs.excludedEmpty")));
   for (const [id, label] of excludedEntries) {
     const row = preferenceRow(id, label);
@@ -213,10 +252,9 @@ function renderPreferenceLists(state: AppState): void {
     );
     excludedHost.append(row);
   }
-  // Hidden app settings are managed independently from tracking exclusions.
-  const hiddenHost = byId<HTMLDivElement>("hidden-apps-list");
-  hiddenHost.replaceChildren();
-  const hiddenEntries = Object.entries(state.hiddenApps);
+}
+
+function drawHidden(hiddenHost: HTMLElement, hiddenEntries: [string, string][]): void {
   if (!hiddenEntries.length) hiddenHost.append(makeEmptyPreference(t("prefs.hiddenEmpty")));
   for (const [id, label] of hiddenEntries) {
     const row = preferenceRow(id, label);
@@ -272,11 +310,156 @@ function cleanError(error: Error): string {
   return error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
 }
 
+let noticeTimer = 0;
 function showNotice(text: string): void {
   const notice = byId<HTMLDivElement>("action-notice");
   notice.textContent = text;
   notice.hidden = false;
+  window.clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => (notice.hidden = true), 12_000);
 }
+
+function money(value: number, currency: string): string {
+  const text = new Intl.NumberFormat(tr.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  return `${text} ${currency}`.trim();
+}
+
+/** Suggestions only: any other sign or code can be typed as well. */
+const CURRENCIES =
+  "EUR USD GBP CHF JPY CNY INR CAD AUD NZD BRL MXN ARS CLP COP PLN CZK HUF RON BGN RSD MDL UAH TRY SEK NOK DKK ISK ILS AED SAR EGP MAD ZAR NGN KRW TWD HKD SGD THB IDR MYR PHP VND RUB KZT".split(
+    " "
+  );
+
+/** The rate the way it is typed here: "120,50" or "120.50", with no thousands sign. */
+function rateText(rate: number): string {
+  const options = { minimumFractionDigits: rate % 1 ? 2 : 0, maximumFractionDigits: 2, useGrouping: false, numberingSystem: "latn" };
+  return new Intl.NumberFormat(tr.locale, options).format(rate);
+}
+
+/** A field being typed in keeps what is in it; any other follows the saved settings. */
+function follow(field: HTMLInputElement | HTMLSelectElement, value: string): void {
+  if (document.activeElement !== field) field.value = value;
+}
+
+/** Hours per client: the totals, and beside them the apps with a box for the client's name. */
+function renderWork(state: AppState): void {
+  const { report, projects, rate, currency, range } = state.work;
+  follow(byId<HTMLSelectElement>("work-range"), range);
+  const rateField = byId<HTMLInputElement>("work-rate");
+  if (rateField.getAttribute("aria-invalid") !== "true") follow(rateField, rate ? rateText(rate) : "");
+  follow(byId<HTMLInputElement>("work-currency"), currency);
+  byId<HTMLButtonElement>("work-save").disabled = report.minutes === 0;
+
+  const totals = byId("work-totals");
+  rebuild(totals, [report.projects, rate, currency], () => {
+    if (!report.projects.length) {
+      const empty = document.createElement("p");
+      empty.className = "work-empty";
+      empty.textContent = t("work.empty");
+      totals.append(empty);
+    }
+    const line = (label: string, minutes: number, amount: number, className: string): void => {
+      const row = document.createElement("div");
+      row.className = className;
+      const name = document.createElement("span");
+      name.textContent = label;
+      const time = document.createElement("strong");
+      time.textContent = duration(minutes * 60_000);
+      row.append(name, time);
+      if (rate) {
+        const price = document.createElement("b");
+        price.textContent = money(amount, currency);
+        row.append(price);
+      }
+      totals.append(row);
+    };
+    for (const project of report.projects) line(project.name, project.minutes, project.amount, "work-total");
+    if (report.projects.length > 1) line(t("work.total"), report.minutes, report.amount, "work-total work-sum");
+  });
+
+  const currencies = byId("work-currencies");
+  rebuild(currencies, CURRENCIES, () => {
+    const named = new Intl.DisplayNames([tr.locale], { type: "currency" });
+    currencies.append(...CURRENCIES.map((code) => new Option(`${code} – ${named.of(code)}`, code)));
+  });
+
+  const names = [...new Set(Object.values(projects))];
+  const suggestions = byId("work-projects");
+  rebuild(suggestions, names, () => suggestions.append(...names.map((name) => new Option(name, name))));
+
+  const list = byId("work-apps");
+  const rows = report.apps.map((app) => [app.id, app.label] as const);
+  // While a name is being typed the rows stay where they are; the next refresh puts them in order.
+  if (!list.contains(document.activeElement)) rebuild(list, rows, () => list.append(...rows.map(([id, label]) => workApp(id, label))));
+  for (const input of Array.from(list.querySelectorAll("input"))) {
+    const app = report.apps.find((item) => item.id === input.dataset.focusKey);
+    if (!app) continue;
+    input.parentElement!.querySelector("small")!.textContent = duration(app.activeMs);
+    follow(input, app.project);
+  }
+}
+
+function workApp(id: string, label: string): HTMLLabelElement {
+  const row = document.createElement("label");
+  row.className = "work-app";
+  const name = document.createElement("span");
+  name.textContent = label;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.maxLength = 60;
+  input.placeholder = t("work.project");
+  input.setAttribute("list", "work-projects");
+  input.setAttribute("aria-label", `${label}: ${t("work.project")}`);
+  input.dataset.focusKey = id;
+  input.addEventListener("change", () => saveWork(() => window.pcWrapped.setWorkProject(id, input.value)));
+  row.append(name, document.createElement("small"), input);
+  return row;
+}
+
+function saveWork(change: () => Promise<AppState>): void {
+  showWorkMessage("");
+  void change()
+    .then(render)
+    .catch((error: unknown) => showWorkMessage(error instanceof Error ? cleanError(error) : t("error.setting")));
+}
+
+let savedReportPath = "";
+function showWorkMessage(text: string, path = ""): void {
+  savedReportPath = path;
+  byId("work-message").textContent = text;
+  byId("work-folder").hidden = !path;
+}
+
+byId("work-range").addEventListener("change", (event) => {
+  const range = (event.currentTarget as HTMLSelectElement).value as WorkRange;
+  saveWork(() => window.pcWrapped.setWorkOptions({ range }));
+});
+byId("work-rate").addEventListener("change", (event) => {
+  const field = event.currentTarget as HTMLInputElement;
+  // "12,50" and "12.50" are both fine; anything unclear is marked instead of guessed.
+  const text = field.value.trim().replace(",", ".");
+  const valid = /^(\d{1,6}(\.\d{1,2})?)?$/.test(text);
+  field.setAttribute("aria-invalid", String(!valid));
+  if (valid) saveWork(() => window.pcWrapped.setWorkOptions({ rate: Number(text) }));
+});
+byId("work-currency").addEventListener("change", (event) => {
+  const currency = (event.currentTarget as HTMLInputElement).value;
+  saveWork(() => window.pcWrapped.setWorkOptions({ currency }));
+});
+byId("work-save").addEventListener("click", () => {
+  void window.pcWrapped
+    .saveWorkReport()
+    .then((path) => {
+      if (path) showWorkMessage(t("card.savedAt", { path }), path);
+    })
+    .catch((error: unknown) => showWorkMessage(error instanceof Error ? cleanError(error) : t("error.setting")));
+});
+byId("work-folder").addEventListener("click", () => void window.pcWrapped.showSavedFile(savedReportPath).catch(() => undefined));
+byId("card-folder").addEventListener("click", () => {
+  if (savedCardPath) void window.pcWrapped.showSavedFile(savedCardPath).catch(() => undefined);
+});
+// The card on screen has to be the one that is shared, so another shape starts over.
+byId("card-format").addEventListener("change", () => clearCardPreview());
 
 byId("tracking-button").addEventListener("click", () => {
   void (async () => {
@@ -371,6 +554,7 @@ periodButtons.forEach((button) =>
       item.setAttribute("aria-selected", String(item === button));
       item.tabIndex = item === button ? 0 : -1;
     });
+    byId("recap").setAttribute("aria-labelledby", button.id);
     updateInterruptionCopy();
     if (latestState) render(latestState);
   })
@@ -396,6 +580,7 @@ async function previewCard(): Promise<void> {
   previewObjectUrl = nextUrl;
   byId("preview-wrap").hidden = false;
   byId("export-message").textContent = t(format === "story" ? "card.storyInfo" : "card.squareInfo");
+  byId("card-folder").hidden = true;
   previewedSignature = `${format}:${period}`;
   refreshShareRow();
 }
@@ -447,8 +632,10 @@ async function saveCard(): Promise<void> {
   const saved = await window.pcWrapped.exportCard(format, period);
   if (saved) {
     savedCardPath = saved;
-    byId("export-message").textContent = t("card.savedAt", { path: saved });
     await previewCard();
+    // After the preview, which writes its own message in the same place.
+    byId("export-message").textContent = t("card.savedAt", { path: saved });
+    byId("card-folder").hidden = false;
     refreshShareRow();
   }
 }

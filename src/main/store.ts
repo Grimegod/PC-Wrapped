@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pruneHistory } from "../shared/aggregation";
 import type { AppPreferenceMap, History, ThemeChoice } from "../shared/model";
+import { cleanProject, cleanRate, isWorkRange, type WorkSettings } from "../shared/work";
 
 export interface Settings {
   startAtLogin: boolean;
@@ -17,6 +18,8 @@ export interface Settings {
   language: string;
   excludedApps: AppPreferenceMap;
   hiddenApps: AppPreferenceMap;
+  /** Which apps are paid work, for whom, and at what rate. */
+  work: WorkSettings;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -28,14 +31,15 @@ const DEFAULT_SETTINGS: Settings = {
   theme: "light",
   language: "auto",
   excludedApps: {},
-  hiddenApps: {}
+  hiddenApps: {},
+  work: { range: "month", rate: 0, currency: "", projects: {} }
 };
 
 export class LocalStore {
   readonly historyPath: string;
   readonly settingsPath: string;
   history: History = {};
-  settings: Settings = { ...DEFAULT_SETTINGS };
+  settings: Settings = structuredClone(DEFAULT_SETTINGS);
   historyReadOnlyReason = "";
 
   constructor(private readonly root: string) {
@@ -73,11 +77,12 @@ export class LocalStore {
               ? settings.language
               : "auto",
           excludedApps: normalizePreferenceMap(settings.excludedApps),
-          hiddenApps: normalizePreferenceMap(settings.hiddenApps)
+          hiddenApps: normalizePreferenceMap(settings.hiddenApps),
+          work: normalizeWork(settings.work)
         };
       }
     } catch {
-      this.settings = { ...DEFAULT_SETTINGS };
+      this.settings = structuredClone(DEFAULT_SETTINGS);
     }
   }
 
@@ -119,6 +124,30 @@ export class LocalStore {
 
 export function isThemeChoice(value: unknown): value is ThemeChoice {
   return value === "light" || value === "dark" || value === "system";
+}
+
+/** A short currency sign or code, such as "lei", "€" or "USD". */
+export function cleanCurrency(value: unknown): string {
+  return cleanProject(value).slice(0, 8).trim();
+}
+
+function normalizeWork(value: unknown): WorkSettings {
+  const work = (value && typeof value === "object" ? value : {}) as Partial<Record<keyof WorkSettings, unknown>>;
+  const projects: Record<string, string> = {};
+  // An empty name means "no client", so those go before the shared cleanup falls back to the id.
+  const named = Object.entries(work.projects && typeof work.projects === "object" ? work.projects : {}).filter(([, name]) =>
+    cleanProject(name)
+  );
+  for (const [id, name] of Object.entries(normalizePreferenceMap(Object.fromEntries(named)))) {
+    const project = cleanProject(name);
+    if (project) Object.defineProperty(projects, id, { value: project, enumerable: true, configurable: true, writable: true });
+  }
+  return {
+    range: isWorkRange(work.range) ? work.range : "month",
+    rate: cleanRate(work.rate),
+    currency: cleanCurrency(work.currency),
+    projects
+  };
 }
 
 function normalizePreferenceMap(value: unknown): AppPreferenceMap {

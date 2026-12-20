@@ -22,6 +22,7 @@ PC Wrapped is a Windows app for a friendly daily or weekly recap of your active 
   the top bar.
 - Light turquoise or dark blue, or follows the Windows theme.
 - Counts full-screen games and films even without keyboard or mouse input (never while the PC is locked).
+- Adds up the hours per client from the apps you choose and saves them as a PDF for your invoice.
 - Lets you exclude apps from future tracking or hide app names on cards, and export your history as CSV.
 
 ## Privacy

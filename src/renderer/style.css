@@ -70,7 +70,7 @@ h1 {
 .eyebrow {
   margin: 0 0 5px;
   color: #8779a1;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.5px;
 }
@@ -376,7 +376,7 @@ h1 {
 .conversion-label {
   margin: 0 0 5px;
   color: #8779a1;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -555,7 +555,7 @@ h1 {
 .preference-list p {
   margin: 0 0 8px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.4;
 }
 .preference-items {
@@ -583,7 +583,7 @@ h1 {
 }
 .preference-label small {
   color: #938a9b;
-  font-size: 9px;
+  font-size: 11px;
 }
 .preference-item .mini-button {
   flex: none;
@@ -593,7 +593,7 @@ h1 {
   border-top: 1px solid #f1ecf1;
   padding-top: 8px;
   color: #938a9b !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
 }
 .mini-button {
   border: 1px solid #e8e0f0;
@@ -601,7 +601,7 @@ h1 {
   padding: 6px 8px;
   color: #584a8d;
   background: #f8f5ff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
 }
 .mini-button:hover {
@@ -615,7 +615,7 @@ h1 {
 footer {
   padding: 15px 3px 0;
   color: #8a8391;
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
 }
 .warning {
@@ -1294,4 +1294,143 @@ footer {
 }
 .side-column .export-panel {
   margin-top: 0;
+}
+
+/* The top bar may take a second line in languages with long labels. */
+.tracking-status {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#export-message,
+#work-message {
+  overflow-wrap: anywhere;
+}
+#card-folder {
+  margin-top: 8px;
+}
+
+/* Hours per client. */
+.work-panel {
+  margin-top: 15px;
+  background: linear-gradient(145deg, #ffffff, #e6f9f7);
+}
+:root[data-theme="dark"] .work-panel {
+  background: linear-gradient(145deg, #13283f, #0f1f35);
+}
+.work-panel .panel-subtitle {
+  max-width: 90ch;
+}
+.work-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
+.work-controls label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.work-controls input {
+  width: 150px;
+}
+.work-controls #work-currency {
+  width: 130px;
+}
+.work-controls .primary-button {
+  margin-inline-start: auto;
+}
+.work-panel input {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+  font-size: 13px;
+}
+.work-panel input::placeholder {
+  color: var(--muted);
+}
+.work-panel input:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+}
+.work-panel input[aria-invalid="true"] {
+  border-color: #c0392b;
+}
+.work-saved {
+  margin: 8px 0 0;
+  min-height: 20px;
+  color: var(--teal-text);
+  font-size: 12px;
+}
+.work-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 24px;
+  margin-top: 6px;
+}
+.work-totals,
+.work-apps {
+  display: grid;
+  gap: 6px;
+}
+.work-empty {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.work-total {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  padding: 10px 13px;
+  background: #d6f5f2;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme="dark"] .work-total {
+  background: #0d1b2f;
+}
+.work-total span {
+  min-width: 0;
+  margin-inline-end: auto;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.work-total b {
+  color: var(--gold-text);
+}
+.work-total.work-sum {
+  border-color: var(--line);
+  background: none;
+}
+.work-app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 230px);
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.work-app span {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-app small {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Long names beside it must not squeeze the logo. */
+.brand-mark {
+  flex-shrink: 0;
 }

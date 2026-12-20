@@ -1,4 +1,5 @@
 import type { CardFormat, RecapPeriod } from "./constants";
+import type { WorkRange, WorkReport, WorkSettings } from "./work";
 export type { CardFormat, RecapPeriod } from "./constants";
 
 export interface AppDayAggregate {
@@ -36,6 +37,8 @@ export interface RecapStats {
   longestStreakMs: number;
   topAppShare: number;
   topAppLabel: string;
+  /** Share of the third app by time (0 with fewer than three apps). */
+  thirdAppShare: number;
   uniqueApps: number;
   completedInterruptions: number;
   averageReturnMs: number;
@@ -88,6 +91,12 @@ export interface AppBridge {
   previewCard(format: CardFormat, period: RecapPeriod): Promise<string>;
   exportCard(format: CardFormat, period: RecapPeriod): Promise<string | null>;
   shareCard(target: ShareTarget, format: CardFormat, period: RecapPeriod, savedPath: string | null): Promise<ShareOutcome>;
+  /** Link an app to a client or project; an empty name unlinks it. */
+  setWorkProject(executableId: string, project: string): Promise<AppState>;
+  setWorkOptions(options: { range?: WorkRange; rate?: number; currency?: string }): Promise<AppState>;
+  saveWorkReport(): Promise<string | null>;
+  /** Show a file this app has just saved in its folder. */
+  showSavedFile(filePath: string): Promise<void>;
   onState(callback: (state: AppState) => void): () => void;
 }
 
@@ -124,6 +133,7 @@ export interface AppState {
   locale: string;
   excludedApps: AppPreferenceMap;
   hiddenApps: AppPreferenceMap;
+  work: WorkSettings & { report: WorkReport };
   today: DayAggregate;
   week: DayAggregate;
   month: DayAggregate;

@@ -2,6 +2,27 @@
 
 All notable changes to PC Wrapped. The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] — unreleased
+
+### Added
+
+- **Hours per client.** Type a client or project next to an app and its active time is added up by day,
+  for this month, last month or the last 7 days. With an hourly rate it also shows the amount, worked
+  out in whole cents. "Save report as PDF" makes a page for an invoice, without any app names on it.
+  Client names, the rate and the currency stay in the settings file on this PC.
+- Six more desktop characters: the Marathoner, the Minimalist, the Boomerang, the Sprinter, the
+  Explorer and the Balancer.
+- "Show in folder" after saving a card or a report.
+
+### Fixed
+
+- After saving a card, the message with its location was replaced at once by the preview message.
+- While tracking, the app lists were redrawn every few seconds and the keyboard lost its place.
+- Confirmation messages above the app list never went away; they now clear after 12 seconds.
+- Choosing another card shape kept the old preview, so the wrong card could be shared.
+- No text in the window is smaller than 11 px any more, and the top bar wraps in languages with long labels.
+- Screen readers skip the decorative icons and know which panel the period tabs control.
+
 ## [1.3.0] — 2026-11-16
 
 ### Fixed
