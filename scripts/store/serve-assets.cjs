@@ -1,5 +1,5 @@
 // Serves audit/store/listing-<version> (and the Store package from release/) on http://127.0.0.1:8738 so the Partner Center page in the
-// Claude desktop browser can fetch the Store screenshots with JavaScript and attach them to the
+// browser can fetch the Store screenshots with JavaScript and attach them to the
 // upload fields. Read-only, PNG and JSON only, bound to this computer (127.0.0.1), and it stops by
 // itself after two hours. Close the window to stop it sooner.
 const http = require("node:http");
@@ -42,6 +42,6 @@ server.on("error", (error) => {
 });
 server.listen(8738, "127.0.0.1", () => {
   console.log("PC Wrapped Store assets on http://127.0.0.1:8738 (folder: " + root + ")");
-  console.log("Lasa fereastra deschisa cat timp Claude incarca capturile. Se opreste singura dupa 2 ore.");
+  console.log("Lasa fereastra deschisa cat timp se incarca capturile. Se opreste singura dupa 2 ore.");
 });
 setTimeout(() => process.exit(0), 2 * 60 * 60 * 1000).unref();
